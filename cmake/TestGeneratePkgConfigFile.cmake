@@ -13,6 +13,7 @@ function(check_layout layout libdir includedir expected_libdir expected_included
   generate_pkg_config_file("${CMAKE_CURRENT_LIST_DIR}/../libsecp256k1.pc.in")
 
   file(STRINGS "${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}.pc" actual
+    ENCODING UTF-8
     REGEX "^(prefix|exec_prefix|libdir|includedir)=|^(Cflags|Libs):"
   )
   set(expected
@@ -49,3 +50,24 @@ check_layout(mixed-lib "${absolute_libdir}" include
 check_layout(mixed-include lib64 "${absolute_includedir}"
   "\${exec_prefix}/lib64" "${absolute_includedir}"
 )
+
+# Verify that a consumer gets one argument per path, even with spaces.
+if(CMAKE_HOST_UNIX)
+  find_program(pkg_config NAMES pkg-config pkgconf)
+  if(pkg_config)
+    set(test_prefix "/opt/secp256k1 test")
+    execute_process(
+      COMMAND "${CMAKE_COMMAND}" -E env --unset=PKG_CONFIG_PATH --unset=PKG_CONFIG_SYSROOT_DIR
+        "PKG_CONFIG_LIBDIR=${CMAKE_CURRENT_BINARY_DIR}"
+        "${pkg_config}" "--define-variable=prefix=${test_prefix}" --cflags --libs pkg-config-relative
+      OUTPUT_VARIABLE flags
+      COMMAND_ERROR_IS_FATAL ANY
+    )
+    separate_arguments(args UNIX_COMMAND "${flags}")
+    foreach(flag IN ITEMS "-I${test_prefix}/include" "-L${test_prefix}/lib64" "-lsecp256k1")
+      if(NOT flag IN_LIST args)
+        message(FATAL_ERROR "Missing '${flag}' in pkg-config output '${flags}'")
+      endif()
+    endforeach()
+  endif()
+endif()
