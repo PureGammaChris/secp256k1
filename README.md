@@ -122,6 +122,12 @@ To maintain a pristine source tree, CMake encourages to perform an out-of-source
     $ ctest --test-dir build      # Run the test suite
     $ sudo cmake --install build  # Install the library into the system (optional)
 
+If you use `pkg-config`, set the final installation prefix when configuring the build, for example
+`cmake -B build -DCMAKE_INSTALL_PREFIX="$HOME/.local"`. The generated `libsecp256k1.pc` records
+this prefix. Changing it later with `cmake --install build --prefix ...` leaves the original
+prefix in the file. To stage a package on POSIX systems, use
+`DESTDIR="$PWD/stage" cmake --install build` to keep the staging directory out of the metadata.
+
 To compile optional modules (such as Schnorr signatures), you need to run `cmake` with additional flags (such as `-DSECP256K1_ENABLE_MODULE_SCHNORRSIG=ON`). Run `cmake -B build -LH` or `ccmake -B build` to see the full list of available flags.
 
 ### Cross compiling
