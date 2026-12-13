@@ -1,0 +1,49 @@
+cmake_minimum_required(VERSION 3.22)
+
+# Run from a scratch directory with cmake -P to keep the generated files separate.
+include("${CMAKE_CURRENT_LIST_DIR}/GeneratePkgConfigFile.cmake")
+
+set(CMAKE_INSTALL_PREFIX "${CMAKE_CURRENT_BINARY_DIR}/prefix")
+set(PROJECT_VERSION "1.2.3")
+
+function(check_layout layout libdir includedir expected_libdir expected_includedir)
+  set(PROJECT_NAME "pkg-config-${layout}")
+  set(CMAKE_INSTALL_LIBDIR "${libdir}")
+  set(CMAKE_INSTALL_INCLUDEDIR "${includedir}")
+  generate_pkg_config_file("${CMAKE_CURRENT_LIST_DIR}/../libsecp256k1.pc.in")
+
+  file(STRINGS "${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}.pc" actual
+    REGEX "^(prefix|exec_prefix|libdir|includedir)="
+  )
+  set(expected
+    "prefix=${CMAKE_INSTALL_PREFIX}"
+    "exec_prefix=\${prefix}"
+    "libdir=${expected_libdir}"
+    "includedir=${expected_includedir}"
+  )
+  list(SORT actual)
+  list(SORT expected)
+  if(NOT "${actual}" STREQUAL "${expected}")
+    message(FATAL_ERROR
+      "Incorrect pkg-config variables for ${layout} layout.\n"
+      "Expected '${expected}'\n"
+      "Got '${actual}'"
+    )
+  endif()
+endfunction()
+
+set(absolute_libdir "${CMAKE_CURRENT_BINARY_DIR}/absolute/lib")
+set(absolute_includedir "${CMAKE_CURRENT_BINARY_DIR}/absolute/include")
+
+check_layout(relative lib64 include
+  "\${exec_prefix}/lib64" "\${prefix}/include"
+)
+check_layout(absolute "${absolute_libdir}" "${absolute_includedir}"
+  "${absolute_libdir}" "${absolute_includedir}"
+)
+check_layout(mixed-lib "${absolute_libdir}" include
+  "${absolute_libdir}" "\${prefix}/include"
+)
+check_layout(mixed-include lib64 "${absolute_includedir}"
+  "\${exec_prefix}/lib64" "${absolute_includedir}"
+)

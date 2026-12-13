@@ -235,4 +235,13 @@ if(SECP256K1_INSTALL)
       ${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}.pc
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig
   )
+
+  if(SECP256K1_BUILD_TESTS)
+    set(pkg_config_test_dir "${CMAKE_CURRENT_BINARY_DIR}/pkg-config-test")
+    file(MAKE_DIRECTORY "${pkg_config_test_dir}")
+    add_test(NAME secp256k1.pkg_config
+      COMMAND "${CMAKE_COMMAND}" -P "${PROJECT_SOURCE_DIR}/cmake/TestGeneratePkgConfigFile.cmake"
+      WORKING_DIRECTORY "${pkg_config_test_dir}"
+    )
+  endif()
 endif()
