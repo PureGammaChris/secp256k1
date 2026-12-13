@@ -13,13 +13,15 @@ function(check_layout layout libdir includedir expected_libdir expected_included
   generate_pkg_config_file("${CMAKE_CURRENT_LIST_DIR}/../libsecp256k1.pc.in")
 
   file(STRINGS "${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}.pc" actual
-    REGEX "^(prefix|exec_prefix|libdir|includedir)="
+    REGEX "^(prefix|exec_prefix|libdir|includedir)=|^(Cflags|Libs):"
   )
   set(expected
     "prefix=${CMAKE_INSTALL_PREFIX}"
     "exec_prefix=\${prefix}"
     "libdir=${expected_libdir}"
     "includedir=${expected_includedir}"
+    "Cflags: -I\"\${includedir}\""
+    "Libs: -L\"\${libdir}\" -lsecp256k1"
   )
   list(SORT actual)
   list(SORT expected)
